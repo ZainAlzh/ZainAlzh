@@ -43,7 +43,14 @@ While preparing Cohorra Desk for public release, generating the in-app third-par
 
 - **[`ZainAlzh/barehttp`](https://github.com/ZainAlzh/barehttp)** (MIT / Apache-2.0): Replaces `hyper`, `reqwest`, `tungstenite`, `flate2`, `url`, and `http` with ~7.4k lines of `#![forbid(unsafe_code)]` Rust on 7 direct dependencies (`tokio`, `rustls`, `tokio-rustls`, `aws-lc-rs`, `rustls-platform-verifier`, `serde`, `serde_json`). Hardened by real transport bugs we hit in production: TLS 1.3 post-handshake `NewSessionTicket` / `KeyUpdate` pooling without breaking `close_notify` eviction before `POST`s, strict wire and inflated caps against gzip bombs, and a pure-Rust DEFLATE/gzip decoder (~630 MiB/s dynamic Huffman, ~94.9k req/s HTTP/1.1 keep-alive loopback) verified against Python `zlib` vectors and 5,000+ differential fuzz checks.
 
-### 3. Shipping Cohorra Core to agents without dependency bloat
+### 3. Coordinating concurrent coding agents and honest live benchmarks
+
+Running parallel coding agents on the same repository creates three immediate failure modes: overlapping edits on the same files, orphaned subprocesses still mutating disk after a cancellation, and cold child sessions repeating work neighboring agents already finished. Separately, evaluating probabilistic market models on backtests leaks in subtle ways that are hard to audit after the fact.
+
+- **[`ZainAlzh/viz`](https://github.com/ZainAlzh/viz)** (MIT / Apache-2.0): A headless Rust 2024 control plane (`viz-core`, `vizd`, `viz-cli`) with a single-writer SQLite WAL state machine, OS process supervision (Windows kill-on-close Job Objects, Linux `PR_SET_PDEATHSIG`, Unix process-group `SIGTERM`/`SIGKILL` escalation), isolated git worktree creation from private dirty snapshots, lexically normalized write-claim leases, JSON Schema golden wire tests, and a per-turn bearer-tokenized MCP server (`viz_status`, `viz_claim`, `viz_post`).
+- **[`ZainAlzh/market-world-bench`](https://github.com/ZainAlzh/market-world-bench)** (MIT): A live, forward-only probabilistic forecasting benchmark across 58 round-the-clock Hyperliquid perpetuals (29 crypto, 24 equities and indices, 5 commodities). Uses first-write-immutable SQLite WAL bar storage, a hash-chained append-only ledger locked with `flock`, strict 4-minute posting deadlines before the 5-minute horizon closes, SHA-256 weight-pinned open-weight rivals (`Chronos-3`, `Timestral-209M`, `TiRex-2`), frozen `har-x` / `har-x-clock` Student-t copula baselines, and strictly proper CRPS + cross-market variogram scoring.
+
+### 4. Shipping Cohorra Core to agents without dependency bloat
 
 - **[`Cohorra/cohorra-mcp`](https://github.com/Cohorra/cohorra-mcp)** (MIT): A zero-dependency Node.js ESM MCP server, CLI, and client SDK exposing Cohorra Core and 20 Hyperliquid microstructure and execution tools, complete with strict URL/byte guards, response sanitization, and a free live sandbox.
 
@@ -51,11 +58,10 @@ While preparing Cohorra Desk for public release, generating the in-app third-par
 
 ## What I'm cleaning up to open-source next
 
-I'm extracting and packaging a few more standalone tools from our internal stack for public release:
+I'm extracting and packaging two more standalone tools from our internal stack:
 
-- **Multi-agent control plane (Rust):** A headless Rust daemon with a single-writer SQLite state machine, OS process supervision, file-claim leases, git worktree merge lanes, and a built-in MCP server so concurrent coding agents stop stepping on each other's branches.
-- **Tamper-evident market evaluation harness (Python):** A forward-only live probabilistic forecasting benchmark built on first-write-immutable SQLite WAL storage, hash-chained ledgers, strict anti-lookahead deadlines, and pinned rival weights.
-- **Self-hosted E2E-encrypted messenger (TypeScript + Python + nftables):** Built solo in five days with libsodium X25519/Ed25519 envelopes, BLAKE2b hash-chained history, a blind ciphertext-only relay, Ed25519 verify-before-serve static asset manifests, and 528 automated tests.
+- **WebGL2 GPU charting core (`glchart`, TypeScript + GLSL):** The zero-dependency WebGL2 SDF and GPU Monte Carlo fan/density chart engine behind Cohorra Desk, extracted into a standalone library with an interactive browser demo.
+- **Self-hosted E2E-encrypted messenger (`securechat`, TypeScript + Python + nftables):** Built solo in five days with libsodium X25519/Ed25519 envelopes, BLAKE2b hash-chained history, a blind ciphertext-only relay, Ed25519 verify-before-serve static asset manifests, and 528 automated tests.
 
 ---
 
