@@ -50,18 +50,20 @@ Running parallel coding agents on the same repository creates three immediate fa
 - **[`ZainAlzh/viz`](https://github.com/ZainAlzh/viz)** (MIT / Apache-2.0): A headless Rust 2024 control plane (`viz-core`, `vizd`, `viz-cli`) with a single-writer SQLite WAL state machine, OS process supervision (Windows kill-on-close Job Objects, Linux `PR_SET_PDEATHSIG`, Unix process-group `SIGTERM`/`SIGKILL` escalation), isolated git worktree creation from private dirty snapshots, lexically normalized write-claim leases, JSON Schema golden wire tests, and a per-turn bearer-tokenized MCP server (`viz_status`, `viz_claim`, `viz_post`).
 - **[`ZainAlzh/market-world-bench`](https://github.com/ZainAlzh/market-world-bench)** (MIT): A live, forward-only probabilistic forecasting benchmark across 58 round-the-clock Hyperliquid perpetuals (29 crypto, 24 equities and indices, 5 commodities). Uses first-write-immutable SQLite WAL bar storage, a hash-chained append-only ledger locked with `flock`, strict 4-minute posting deadlines before the 5-minute horizon closes, SHA-256 weight-pinned open-weight rivals (`Chronos-3`, `Timestral-209M`, `TiRex-2`), frozen `har-x` / `har-x-clock` Student-t copula baselines, and strictly proper CRPS + cross-market variogram scoring.
 
-### 4. Shipping Cohorra Core to agents without dependency bloat
+### 4. GPU charting, E2E security, and shipping Cohorra Core without bloat
 
+- **[`ZainAlzh/glchart`](https://github.com/ZainAlzh/glchart)** (MIT / Apache-2.0): Zero-dependency TypeScript + WebGL2 charting and GPU Monte Carlo fan engine extracted from Cohorra Desk, with an automatic Canvas2D fallback, 12 pure technical indicators, an interactive annotation engine, and a live browser demo ([zainalzh.github.io/glchart](https://zainalzh.github.io/glchart/)). Batches instanced SDF geometry, quantile bands, and procedural `gl_VertexID` 1,024-path `R32F` trajectory textures into an LRU-cached offscreen FBO so hover-highlighted path subsets and zoom springs render with zero re-bakes.
+- **[`ZainAlzh/securechat`](https://github.com/ZainAlzh/securechat)** (MIT / Apache-2.0): Self-hosted, end-to-end encrypted direct messenger over Tailscale identity, libsodium (`X25519` + `Ed25519` + `XChaCha20-Poly1305` + `Argon2id`), BLAKE2b hash-chained message history, a ciphertext-only Python/FastAPI blind relay, Ed25519 verify-before-serve static asset delivery, an `nftables` default-deny egress fence, and 581 automated server and client tests.
 - **[`Cohorra/cohorra-mcp`](https://github.com/Cohorra/cohorra-mcp)** (MIT): A zero-dependency Node.js ESM MCP server, CLI, and client SDK exposing Cohorra Core and 20 Hyperliquid microstructure and execution tools, complete with strict URL/byte guards, response sanitization, and a free live sandbox.
 
 ---
 
 ## What I'm cleaning up to open-source next
 
-I'm extracting and packaging two more standalone tools from our internal stack:
+Two more pieces of AI systems infrastructure are in the queue:
 
-- **WebGL2 GPU charting core (`glchart`, TypeScript + GLSL):** The zero-dependency WebGL2 SDF and GPU Monte Carlo fan/density chart engine behind Cohorra Desk, extracted into a standalone library with an interactive browser demo.
-- **Self-hosted E2E-encrypted messenger (`securechat`, TypeScript + Python + nftables):** Built solo in five days with libsodium X25519/Ed25519 envelopes, BLAKE2b hash-chained history, a blind ciphertext-only relay, Ed25519 verify-before-serve static asset manifests, and 528 automated tests.
+- **Blackwell `sm_120` TP=3 vLLM field report & overlays (`blackwell-tp3-vllm`, Python + Triton):** Making tensor-parallel 3 legal for `GLM-5.3-Flash-NVFP4` across 3x RTX PRO 6000 (96 GB) via non-divisible head/MoE padding (`64->66` / `2048->2112`), `TRITON_MLA_SPARSE`, and Marlin + MTP-5 (342.5 tok/s verified with full A/B ladder and charts).
+- **Hybrid code retrieval & structural graph service (`local-code-grounding`, Python):** Self-hosted repository retrieval combining Tree-sitter AST symbol/reference graphs, Qdrant dense embeddings, SQLite FTS5 lexical search, cross-encoder reranking, and fail-closed atomic generation builds and rollbacks over MCP.
 
 ---
 
