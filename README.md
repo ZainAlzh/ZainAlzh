@@ -1,25 +1,68 @@
-# Zain
+# Hi, I'm Zain.
 
-AI systems infrastructure & generalist systems engineer. Founder at **[Cohorra](https://cohorra.com)**.
+My background is in finance, and I'm the founder of [Cohorra](https://cohorra.com). I spend most of my time building market infrastructure, neural market models, and the local GPU, RDMA networking, and Rust systems that run underneath them.
 
-I build low-latency local LLM inference & RDMA networking stacks, neural market models, and minimal-dependency Rust/TypeScript systems held to strict mechanical verification.
+I'm a solo founder, so a lot of how I work comes down to architecting systems carefully, running large fleets of coding and research agents on my own hardware, and testing every piece of output against something hard to fool: a compiler, a differential fuzzer, a baseline model, or a live public scorecard.
 
-[cohorra.com](https://cohorra.com) · [Cohorra on GitHub](https://github.com/Cohorra) · [X (@zain_alzh)](https://x.com/zain_alzh) · `zain@cohorra.com`
-
----
-
-### Personal Systems & AI-Infra Open Source
-
-| Repository | Stack | Highlights |
-| :--- | :--- | :--- |
-| **[`barehttp`](https://github.com/ZainAlzh/barehttp)** | Rust (`#![forbid(unsafe_code)]`) | Zero-`hyper`, zero-`tungstenite`, zero-`flate2` async HTTP/1.1 keep-alive client, SSE, RFC 6455 WebSocket client & server, pure-Rust RFC 1951/1952 DEFLATE/gzip with bomb caps, TLS 1.3-safe pooling, and WHATWG URL parser over `tokio` + `rustls` + `aws-lc-rs`. |
+You can find me at [cohorra.com](https://cohorra.com), on X at [@zain_alzh](https://x.com/zain_alzh), under the company org at [github.com/Cohorra](https://github.com/Cohorra), or by email at `zain@cohorra.com`.
 
 ---
 
-### Open-Source Infrastructure at [Cohorra](https://github.com/Cohorra)
+## What I'm building at Cohorra
 
-| Repository | Stack | Highlights |
-| :--- | :--- | :--- |
-| **[`Cohorra/cohorra-ds41-fast`](https://github.com/Cohorra/cohorra-ds41-fast)** | CUDA (`sm_121a`) · C++17 · Rust | Strictly lossless (`0-ULP`, `TVD=0.0`, `BINV=1`) TP=4 inference engine for DeepSeek-V4.1-Flash-1214 on 4× NVIDIA DGX Spark (MIT fork of `knapcio/ds41-fast`) — 1M native context, 6/6 native capabilities, `#1` lossless (`as_shipped`) on SparkModelBench Protocol 5. |
-| **[`Cohorra/dgx-spark-networking`](https://github.com/Cohorra/dgx-spark-networking)** | C (`libibverbs`/`mlx5`) · Python | Switchless 200 Gb/s ConnectX-7 RoCEv2 collectives for 4× DGX Spark TP=4 inference (Apache-2.0 fork of `christopherowen/dgx-spark-networking`) — lockless thread domains (`ibv_td`), `CQ_EX`/`QP_EX`, ARM64 `dmb osh` barriers, and ASan/UBSan offline RDMA simulator. |
-| **[`Cohorra/cohorra-mcp`](https://github.com/Cohorra/cohorra-mcp)** | Node.js ESM (0 deps) | Zero-dependency MCP server, CLI, and ESM client SDK for **[Cohorra Core](https://cohorra.com/core)** (222-market neural market model) and Hyperliquid microstructure & execution tools. |
+Cohorra started as a U.S. stock-index futures research lab. We spent months wrapping strict chronological out-of-sample tests and hash-chained audit logs around every idea, and when an edge didn't hold up out of sample, we recorded it honestly and moved on instead of torturing a backtest.
+
+In mid-2026 we moved to markets that never close and keep open positions in the open (Hyperliquid and HIP-3 equities, indices, commodities, and FX). Instead of guessing where leverage sits from trade tape, we run our own node and read positions straight from the chain.
+
+What's live today:
+
+- **[Cohorra Core](https://cohorra.com/core):** A neural market model trained jointly across 222 markets to capture how volatility and cross-asset shocks propagate. It is read-only and non-custodial. It never predicts price direction and never touches keys or funds.
+- **[cohorra.com/scorecard](https://cohorra.com/scorecard):** Every live model is graded in public against the simplest baseline that could replace it. A forecast band drawn wide enough never misses and is useless to anyone. When a series slips, we pause it or fall back to the simple baseline and leave the miss on the record.
+- **[Cohorra Desk](https://app.cohorra.com)** and **[`@cohorra/mcp`](https://github.com/Cohorra/cohorra-mcp):** A Web and native macOS workstation (with custom WebGL2 charts) alongside a zero-dependency Node ESM MCP server, CLI, and client SDK with 20 tools and a free live sandbox.
+
+---
+
+## How I ended up in CUDA kernels, RoCEv2, and raw Rust HTTP
+
+None of the infrastructure repos here started as side projects. Every one of them came out of a bottleneck I ran into while building Cohorra.
+
+### 1. The desk-side 4x GB10 cluster and lossless local inference
+
+Running coding and research agents 24/7 against cloud APIs gets expensive fast, and rate limits stall long runs. The obvious move is local inference, except silently quantized models break structured tool calls and quantitative code in subtle ways that waste hours to debug.
+
+So I put together a heterogeneous 4x NVIDIA GB10 cluster on my desk (two NVIDIA DGX Spark FE units, an ASUS Ascent GX10, and an Acer Veriton GN100, 512 GB of unified memory total), cabled directly in a switchless 200 Gb/s ConnectX-7 RoCEv2 loop with eight external cooling fans and a custom NVML thermal governor to keep clocks steady under sustained load.
+
+Standing on great open-source foundations from `knapcio/ds41-fast`, `christopherowen/dgx-spark-networking`, `MiaAI-Lab`, `ALDRISE`, and the SparkModelBench community, we pushed strictly lossless (`0-ULP`, unmodified weights, `1M` native context, `6/6` native capabilities) DeepSeek-V4.1-Flash TP=4 serving to **#1 lossless (`as_shipped`, 91.0 SparkIndex)** and #2 overall on SparkModelBench Protocol 5 ([Enntity/sparkmodelbench#236](https://github.com/Enntity/sparkmodelbench/pull/236)): 12/12 RigMark Quality tasks, 24/24 two-hop needles up to 128K context, 151.6 tok/s on code, 202.2 tok/s on structured output, and 316.2 tok/s aggregate at concurrency 8.
+
+- **[`Cohorra/cohorra-ds41-fast`](https://github.com/Cohorra/cohorra-ds41-fast)** (MIT fork of `knapcio/ds41-fast`): CUDA (`sm_121a`), C++17, and Rust. Adds single-fence decode AllReduce, a 5-slot Direct-MR RoCE ring, draft-only speculative accelerators verified 100% by the unmodified target model (vocab-pruned MXFP4 draft head, FlashMLA Tensor-Core draft attention, wide PLD up to 15 tokens, zero-VRAM template drafter), TinyLFU Engram cache admission, and a thinking-budget reserve guard so long reasoning traces don't eat the whole output budget.
+- **[`Cohorra/dgx-spark-networking`](https://github.com/Cohorra/dgx-spark-networking)** (Apache-2.0 fork of `christopherowen/dgx-spark-networking`): C (`libibverbs`/`mlx5`) and Python. Extends lockless ConnectX-7 thread domains (`ibv_td`) and `CQ_EX`/`QP_EX` into the 4-node relay mesh, fixes ARM64 outer-shareable memory barriers (`dmb osh` / `dmb oshld`), adds 128 B cache-line-aligned Peterson-ordered wakeups and periodic Hop-1 CQ draining (fixing `ENOMEM` stalls past 64 MiB/rail), and tests the whole state machine in an ASan/UBSan offline RDMA simulator.
+
+### 2. Ripping ~400 crates out of a desktop client
+
+While preparing Cohorra Desk for public release, generating the in-app third-party license screen turned up roughly 400 linked Rust crates. A huge share of that tree was pulled in just to speak HTTP/1.1, SSE, WebSockets, and gzip.
+
+- **[`ZainAlzh/barehttp`](https://github.com/ZainAlzh/barehttp)** (MIT / Apache-2.0): Replaces `hyper`, `reqwest`, `tungstenite`, `flate2`, `url`, and `http` with ~7.4k lines of `#![forbid(unsafe_code)]` Rust on 7 direct dependencies (`tokio`, `rustls`, `tokio-rustls`, `aws-lc-rs`, `rustls-platform-verifier`, `serde`, `serde_json`). Hardened by real transport bugs we hit in production: TLS 1.3 post-handshake `NewSessionTicket` / `KeyUpdate` pooling without breaking `close_notify` eviction before `POST`s, strict wire and inflated caps against gzip bombs, and a pure-Rust DEFLATE/gzip decoder (~630 MiB/s dynamic Huffman, ~94.9k req/s HTTP/1.1 keep-alive loopback) verified against Python `zlib` vectors and 5,000+ differential fuzz checks.
+
+### 3. Shipping Cohorra Core to agents without dependency bloat
+
+- **[`Cohorra/cohorra-mcp`](https://github.com/Cohorra/cohorra-mcp)** (MIT): A zero-dependency Node.js ESM MCP server, CLI, and client SDK exposing Cohorra Core and 20 Hyperliquid microstructure and execution tools, complete with strict URL/byte guards, response sanitization, and a free live sandbox.
+
+---
+
+## What I'm cleaning up to open-source next
+
+I'm extracting and packaging a few more standalone tools from our internal stack for public release:
+
+- **Multi-agent control plane (Rust):** A headless Rust daemon with a single-writer SQLite state machine, OS process supervision, file-claim leases, git worktree merge lanes, and a built-in MCP server so concurrent coding agents stop stepping on each other's branches.
+- **Tamper-evident market evaluation harness (Python):** A forward-only live probabilistic forecasting benchmark built on first-write-immutable SQLite WAL storage, hash-chained ledgers, strict anti-lookahead deadlines, and pinned rival weights.
+- **Self-hosted E2E-encrypted messenger (TypeScript + Python + nftables):** Built solo in five days with libsodium X25519/Ed25519 envelopes, BLAKE2b hash-chained history, a blind ciphertext-only relay, Ed25519 verify-before-serve static asset manifests, and 528 automated tests.
+
+---
+
+## Say hi
+
+If you're hacking on DGX Spark / GB10 inference, switchless RoCEv2 networking, minimal-dependency Rust transport code, multi-agent engineering infrastructure, or trading and risk tooling on Hyperliquid, reach out.
+
+- Email: `zain@cohorra.com`
+- X: [@zain_alzh](https://x.com/zain_alzh)
+- Company: [cohorra.com](https://cohorra.com) / [github.com/Cohorra](https://github.com/Cohorra)
