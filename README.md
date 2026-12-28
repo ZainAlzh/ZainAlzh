@@ -4,7 +4,28 @@ My background is in finance, and I'm the founder of [Cohorra](https://cohorra.co
 
 I'm a solo founder, so a lot of how I work comes down to architecting systems carefully, running large fleets of coding and research agents on my own hardware, and testing every piece of output against something hard to fool: a compiler, a differential fuzzer, a baseline model, or a live public scorecard.
 
-You can find me at [cohorra.com](https://cohorra.com), on X at [@zain_alzh](https://x.com/zain_alzh), under the company org at [github.com/Cohorra](https://github.com/Cohorra), or by email at `zain@cohorra.com`.
+You can find me at [cohorra.com](https://cohorra.com), on X at [@zain_alzh](https://x.com/zain_alzh), under the company org at [github.com/Cohorra](https://github.com/Cohorra) ([@Cohorra](https://x.com/Cohorra)), or by email at `zain@cohorra.com`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/systems-stack-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/systems-stack-light.png">
+  <img alt="Full-stack AI systems infrastructure and minimal-dependency systems architecture map across ZainAlzh and Cohorra repositories" src="assets/systems-stack-dark.png">
+</picture>
+
+## At a glance
+
+| Repository | Stack | Headline receipt | License |
+|---|---|---|---|
+| **[`ZainAlzh/blackwell-tp3-vllm`](https://github.com/ZainAlzh/blackwell-tp3-vllm)** | Python · Triton · Shell | `342.5` decode tok/s (`0.096 s` TTFT, GSM8K `5/5`) on 3x RTX PRO 6000 (`sm_120`, TP=3) | Apache-2.0 |
+| **[`ZainAlzh/viz`](https://github.com/ZainAlzh/viz)** | Rust 2024 | Headless multi-agent control plane (`6.4k` src LOC, SQLite WAL CAS, OS process trees, `39` tests) | MIT / Apache-2.0 |
+| **[`ZainAlzh/local-code-grounding`](https://github.com/ZainAlzh/local-code-grounding)** | Python · Tree-sitter · MCP | Hybrid AST + FTS5 + Qdrant + reranker, `flock` atomic generations (`1.00` recall@10, `0` fab, `20` tests) | MIT / Apache-2.0 |
+| **[`ZainAlzh/barehttp`](https://github.com/ZainAlzh/barehttp)** | Rust 2024 (`0 unsafe`) | `7` direct deps, `94.9k req/s` HTTP/1.1, `630.1 MiB/s` DEFLATE, `>5,000` differential fuzz checks | MIT / Apache-2.0 |
+| **[`ZainAlzh/market-world-bench`](https://github.com/ZainAlzh/market-world-bench)** | Python | Forward-only eval across `58` Hyperliquid perps, `7` horizons, `240 s` commit gate, `64` tests | MIT |
+| **[`ZainAlzh/glchart`](https://github.com/ZainAlzh/glchart)** | TypeScript · WebGL2 | `0` runtime deps, SDF + `1,024`-path `R32F` Monte Carlo FBO, [live demo](https://zainalzh.github.io/glchart/) | MIT / Apache-2.0 |
+| **[`ZainAlzh/securechat`](https://github.com/ZainAlzh/securechat)** | TypeScript · Python · nftables | Tailscale E2EE blind relay, Ed25519 verify-before-serve, `nftables` deny-all, `581` CI tests + `6` E2E | MIT / Apache-2.0 |
+| **[`Cohorra/cohorra-ds41-fast`](https://github.com/Cohorra/cohorra-ds41-fast)** | CUDA (`sm_121a`) · C++17 · Rust | `#1` lossless (`0-ULP`, `91.0` SparkIndex) TP=4 DeepSeek-V4.1-Flash on 4x GB10 (`151.6` code / `316.2` C8 tok/s) | MIT / Apache-2.0 |
+| **[`Cohorra/dgx-spark-networking`](https://github.com/Cohorra/dgx-spark-networking)** | C (`ibverbs`/`mlx5`) · Python | `200 Gb/s` switchless ConnectX-7 RoCEv2 collectives (`16.9 us` 10 KiB all-reduce vs `91 us` NCCL) | Apache-2.0 |
+| **[`Cohorra/cohorra-mcp`](https://github.com/Cohorra/cohorra-mcp)** | Node ESM | `0` runtime deps, `20` Cohorra Core & Hyperliquid MCP tools, free live sandbox, `65` tests | MIT |
 
 ---
 
@@ -26,51 +47,44 @@ What's live today:
 
 None of the infrastructure repos here started as side projects. Every one of them came out of a bottleneck I ran into while building Cohorra.
 
-### 1. The desk-side 4x GB10 cluster and lossless local inference
+### 1. Local GPU inference: 4x GB10 RoCEv2 and 3x Blackwell TP=3
 
 Running coding and research agents 24/7 against cloud APIs gets expensive fast, and rate limits stall long runs. The obvious move is local inference, except silently quantized models break structured tool calls and quantitative code in subtle ways that waste hours to debug.
 
-So I put together a heterogeneous 4x NVIDIA GB10 cluster on my desk (two NVIDIA DGX Spark FE units, an ASUS Ascent GX10, and an Acer Veriton GN100, 512 GB of unified memory total), cabled directly in a switchless 200 Gb/s ConnectX-7 RoCEv2 loop with eight external cooling fans and a custom NVML thermal governor to keep clocks steady under sustained load.
+On the desk I put together a heterogeneous 4x NVIDIA GB10 cluster (two NVIDIA DGX Spark FE units, an ASUS Ascent GX10, and an Acer Veriton GN100, 512 GB unified memory total) in a switchless 200 Gb/s ConnectX-7 RoCEv2 loop with eight external cooling fans and a custom NVML thermal governor. Standing on open-source foundations from `knapcio/ds41-fast`, `christopherowen/dgx-spark-networking`, `MiaAI-Lab`, `ALDRISE`, and the SparkModelBench community, we pushed strictly lossless (`0-ULP`, unmodified weights, `1M` native context, `6/6` native capabilities) DeepSeek-V4.1-Flash TP=4 serving to **#1 lossless (`as_shipped`, 91.0 SparkIndex)** on SparkModelBench Protocol 5 ([Enntity/sparkmodelbench#236](https://github.com/Enntity/sparkmodelbench/pull/236)): 12/12 RigMark Quality tasks, 24/24 two-hop needles up to 128K context, 151.6 tok/s on code, 202.2 tok/s on structured output, and 316.2 tok/s aggregate at concurrency 8.
 
-Standing on great open-source foundations from `knapcio/ds41-fast`, `christopherowen/dgx-spark-networking`, `MiaAI-Lab`, `ALDRISE`, and the SparkModelBench community, we pushed strictly lossless (`0-ULP`, unmodified weights, `1M` native context, `6/6` native capabilities) DeepSeek-V4.1-Flash TP=4 serving to **#1 lossless (`as_shipped`, 91.0 SparkIndex)** and #2 overall on SparkModelBench Protocol 5 ([Enntity/sparkmodelbench#236](https://github.com/Enntity/sparkmodelbench/pull/236)): 12/12 RigMark Quality tasks, 24/24 two-hop needles up to 128K context, 151.6 tok/s on code, 202.2 tok/s on structured output, and 316.2 tok/s aggregate at concurrency 8.
+Separately, on a 3x RTX PRO 6000 (`sm_120`, 96 GB each) workstation, stock vLLM refuses tensor-parallel 3 on `GLM-5.3-Flash-NVFP4` because 64 attention heads and 2048 MoE intermediate width are not divisible by 3 and SM100 FlashInfer cubins die on `sm_120`.
 
-- **[`Cohorra/cohorra-ds41-fast`](https://github.com/Cohorra/cohorra-ds41-fast)** (MIT fork of `knapcio/ds41-fast`): CUDA (`sm_121a`), C++17, and Rust. Adds single-fence decode AllReduce, a 5-slot Direct-MR RoCE ring, draft-only speculative accelerators verified 100% by the unmodified target model (vocab-pruned MXFP4 draft head, FlashMLA Tensor-Core draft attention, wide PLD up to 15 tokens, zero-VRAM template drafter), TinyLFU Engram cache admission, and a thinking-budget reserve guard so long reasoning traces don't eat the whole output budget.
-- **[`Cohorra/dgx-spark-networking`](https://github.com/Cohorra/dgx-spark-networking)** (Apache-2.0 fork of `christopherowen/dgx-spark-networking`): C (`libibverbs`/`mlx5`) and Python. Extends lockless ConnectX-7 thread domains (`ibv_td`) and `CQ_EX`/`QP_EX` into the 4-node relay mesh, fixes ARM64 outer-shareable memory barriers (`dmb osh` / `dmb oshld`), adds 128 B cache-line-aligned Peterson-ordered wakeups and periodic Hop-1 CQ draining (fixing `ENOMEM` stalls past 64 MiB/rail), and tests the whole state machine in an ASan/UBSan offline RDMA simulator.
+- **[`ZainAlzh/blackwell-tp3-vllm`](https://github.com/ZainAlzh/blackwell-tp3-vllm)** (Apache-2.0): Sanitized launcher, 14 `sm_120` and TP=3 vLLM overlays (non-mutating `64->66` head and `2048->2112` MoE padding, `TRITON_MLA_SPARSE`, Marlin + MTP-5), full 13-trial A/B ladder including dead ends, probe harness, charts, and 17 CPU-only verification tests. Verified clean land: **342.5 decode tok/s** (274.5 wall tok/s, 0.096 s TTFT, GSM8K 5/5).
+- **[`Cohorra/cohorra-ds41-fast`](https://github.com/Cohorra/cohorra-ds41-fast)** (MIT fork of `knapcio/ds41-fast` + Apache-2.0 components): CUDA (`sm_121a`), C++17, and Rust. Adds single-fence decode AllReduce, a 5-slot Direct-MR RoCE ring, draft-only speculative accelerators verified 100% by the unmodified target model (vocab-pruned MXFP4 draft head, FlashMLA Tensor-Core draft attention, wide PLD up to 15 tokens, zero-VRAM template drafter), TinyLFU Engram cache admission, and a thinking-budget reserve guard.
+- **[`Cohorra/dgx-spark-networking`](https://github.com/Cohorra/dgx-spark-networking)** (Apache-2.0 fork of `christopherowen/dgx-spark-networking`): C (`libibverbs`/`mlx5`) and Python. Extends lockless ConnectX-7 thread domains (`ibv_td`) and `CQ_EX`/`QP_EX` into the 4-node relay mesh (`16.9 us` 10 KiB one-shot all-reduce vs `90.6-92.4 us` NCCL ring), fixes ARM64 outer-shareable memory barriers (`dmb osh` / `dmb oshld`), adds 128 B cache-line-aligned Peterson-ordered wakeups and periodic Hop-1 CQ draining, and tests the state machine in an ASan/UBSan offline RDMA simulator.
 
-### 2. Ripping ~400 crates out of a desktop client
+### 2. Multi-agent engineering infrastructure
 
-While preparing Cohorra Desk for public release, generating the in-app third-party license screen turned up roughly 400 linked Rust crates. A huge share of that tree was pulled in just to speak HTTP/1.1, SSE, WebSockets, and gzip.
+Running parallel coding agents on the same repository creates immediate failure modes: overlapping edits on the same files, orphaned subprocesses still mutating disk after a cancellation, cold child sessions repeating work, and retrieval layers feeding stale or fabricated file paths into prompts.
 
-- **[`ZainAlzh/barehttp`](https://github.com/ZainAlzh/barehttp)** (MIT / Apache-2.0): Replaces `hyper`, `reqwest`, `tungstenite`, `flate2`, `url`, and `http` with ~7.4k lines of `#![forbid(unsafe_code)]` Rust on 7 direct dependencies (`tokio`, `rustls`, `tokio-rustls`, `aws-lc-rs`, `rustls-platform-verifier`, `serde`, `serde_json`). Hardened by real transport bugs we hit in production: TLS 1.3 post-handshake `NewSessionTicket` / `KeyUpdate` pooling without breaking `close_notify` eviction before `POST`s, strict wire and inflated caps against gzip bombs, and a pure-Rust DEFLATE/gzip decoder (~630 MiB/s dynamic Huffman, ~94.9k req/s HTTP/1.1 keep-alive loopback) verified against Python `zlib` vectors and 5,000+ differential fuzz checks.
+- **[`ZainAlzh/viz`](https://github.com/ZainAlzh/viz)** (MIT / Apache-2.0): Headless Rust 2024 control plane (`viz-core`, `vizd`, `viz-cli`, 6,385 src LOC / 39 tests) with a single-writer SQLite WAL CAS state machine, OS process supervision (Windows kill-on-close Job Objects, Linux `PR_SET_PDEATHSIG`, Unix process-group `SIGTERM`/`SIGKILL` escalation), isolated git worktrees from private dirty snapshots, lexically normalized write-claim leases, JSON Schema golden wire tests, and a per-turn bearer-tokenized MCP server (`viz_status`, `viz_claim`, `viz_post`).
+- **[`ZainAlzh/local-code-grounding`](https://github.com/ZainAlzh/local-code-grounding)** (MIT / Apache-2.0): Self-hosted hybrid repository retrieval and structural code graph service (`4,601` src LOC / `20` pytest tests) pairing Tree-sitter AST definitions/imports/calls, SQLite FTS5 BM25, Qdrant dense embeddings, and cross-encoder reranking behind fail-closed `flock`-locked atomic generation builds and rollbacks. Exposes 8 FastAPI endpoints (including query-time `/v1/impact`) and 5 FastMCP tools (`repo_search`, `repo_read`, `repo_find_symbol`, `repo_impact`, `repo_index_status`), plus a self-contained multi-language offline benchmark (`1.00` recall@10, `1.00` citation precision, `0` fabricated symbols/paths, `1.00` abstention).
 
-### 3. Coordinating concurrent coding agents and honest live benchmarks
+### 3. Minimal-dependency Rust transport and forward-only ML evaluation
 
-Running parallel coding agents on the same repository creates three immediate failure modes: overlapping edits on the same files, orphaned subprocesses still mutating disk after a cancellation, and cold child sessions repeating work neighboring agents already finished. Separately, evaluating probabilistic market models on backtests leaks in subtle ways that are hard to audit after the fact.
+While preparing Cohorra Desk for public release, generating the third-party license screen turned up roughly 400 linked Rust crates, nearly half pulled in just to speak HTTP/1.1, SSE, WebSockets, and gzip. Separately, evaluating probabilistic market models on backtests leaks in quiet ways that are hard to audit after the fact.
 
-- **[`ZainAlzh/viz`](https://github.com/ZainAlzh/viz)** (MIT / Apache-2.0): A headless Rust 2024 control plane (`viz-core`, `vizd`, `viz-cli`) with a single-writer SQLite WAL state machine, OS process supervision (Windows kill-on-close Job Objects, Linux `PR_SET_PDEATHSIG`, Unix process-group `SIGTERM`/`SIGKILL` escalation), isolated git worktree creation from private dirty snapshots, lexically normalized write-claim leases, JSON Schema golden wire tests, and a per-turn bearer-tokenized MCP server (`viz_status`, `viz_claim`, `viz_post`).
-- **[`ZainAlzh/market-world-bench`](https://github.com/ZainAlzh/market-world-bench)** (MIT): A live, forward-only probabilistic forecasting benchmark across 58 round-the-clock Hyperliquid perpetuals (29 crypto, 24 equities and indices, 5 commodities). Uses first-write-immutable SQLite WAL bar storage, a hash-chained append-only ledger locked with `flock`, strict 4-minute posting deadlines before the 5-minute horizon closes, SHA-256 weight-pinned open-weight rivals (`Chronos-3`, `Timestral-209M`, `TiRex-2`), frozen `har-x` / `har-x-clock` Student-t copula baselines, and strictly proper CRPS + cross-market variogram scoring.
+- **[`ZainAlzh/barehttp`](https://github.com/ZainAlzh/barehttp)** (MIT / Apache-2.0): Replaces `hyper`, `reqwest`, `tungstenite`, `flate2`, `url`, and `http` with 5,397 src LOC (+2,054 inline test LOC) of `#![forbid(unsafe_code)]` Rust on 7 direct dependencies (`tokio`, `rustls`, `tokio-rustls`, `aws-lc-rs`, `rustls-platform-verifier`, `serde`, `serde_json`). Hardened by real production transport bugs: TLS 1.3 post-handshake `NewSessionTicket` / `KeyUpdate` pooling without breaking `close_notify` eviction before `POST`s, strict wire and inflated caps against gzip bombs, and a pure-Rust DEFLATE/gzip decoder (`630.1 MiB/s` dynamic Huffman, `94.9k req/s` HTTP/1.1 keep-alive loopback) verified against Python `zlib` vectors and `>5,000` differential fuzz checks.
+- **[`ZainAlzh/market-world-bench`](https://github.com/ZainAlzh/market-world-bench)** (MIT): Live, forward-only probabilistic forecasting benchmark across 58 round-the-clock Hyperliquid perpetuals (29 crypto, 24 equities and indices, 5 commodities) and 7 horizons (`5m` to `24h`). Uses first-write-immutable SQLite WAL bar storage, a hash-chained append-only ledger locked with `flock`, strict 4-minute posting deadlines before the 5-minute horizon closes, SHA-256 weight-pinned open-weight rivals (`Chronos-3`, `Timestral-209M`, `TiRex-2`), frozen `har-x` / `har-x-clock` Student-t copula baselines, and strictly proper CRPS + cross-market variogram scoring (`64` pytest tests).
 
-### 4. GPU charting, E2E security, and shipping Cohorra Core without bloat
+### 4. GPU charting, zero-trust security, and zero-dependency MCP
 
-- **[`ZainAlzh/glchart`](https://github.com/ZainAlzh/glchart)** (MIT / Apache-2.0): Zero-dependency TypeScript + WebGL2 charting and GPU Monte Carlo fan engine extracted from Cohorra Desk, with an automatic Canvas2D fallback, 12 pure technical indicators, an interactive annotation engine, and a live browser demo ([zainalzh.github.io/glchart](https://zainalzh.github.io/glchart/)). Batches instanced SDF geometry, quantile bands, and procedural `gl_VertexID` 1,024-path `R32F` trajectory textures into an LRU-cached offscreen FBO so hover-highlighted path subsets and zoom springs render with zero re-bakes.
-- **[`ZainAlzh/securechat`](https://github.com/ZainAlzh/securechat)** (MIT / Apache-2.0): Self-hosted, end-to-end encrypted direct messenger over Tailscale identity, libsodium (`X25519` + `Ed25519` + `XChaCha20-Poly1305` + `Argon2id`), BLAKE2b hash-chained message history, a ciphertext-only Python/FastAPI blind relay, Ed25519 verify-before-serve static asset delivery, an `nftables` default-deny egress fence, and 581 automated server and client tests.
-- **[`Cohorra/cohorra-mcp`](https://github.com/Cohorra/cohorra-mcp)** (MIT): A zero-dependency Node.js ESM MCP server, CLI, and client SDK exposing Cohorra Core and 20 Hyperliquid microstructure and execution tools, complete with strict URL/byte guards, response sanitization, and a free live sandbox.
-
----
-
-## What I'm cleaning up to open-source next
-
-Two more pieces of AI systems infrastructure are in the queue:
-
-- **Blackwell `sm_120` TP=3 vLLM field report & overlays (`blackwell-tp3-vllm`, Python + Triton):** Making tensor-parallel 3 legal for `GLM-5.3-Flash-NVFP4` across 3x RTX PRO 6000 (96 GB) via non-divisible head/MoE padding (`64->66` / `2048->2112`), `TRITON_MLA_SPARSE`, and Marlin + MTP-5 (342.5 tok/s verified with full A/B ladder and charts).
-- **Hybrid code retrieval & structural graph service (`local-code-grounding`, Python):** Self-hosted repository retrieval combining Tree-sitter AST symbol/reference graphs, Qdrant dense embeddings, SQLite FTS5 lexical search, cross-encoder reranking, and fail-closed atomic generation builds and rollbacks over MCP.
+- **[`ZainAlzh/glchart`](https://github.com/ZainAlzh/glchart)** (MIT / Apache-2.0): Zero-dependency TypeScript + WebGL2 charting and GPU Monte Carlo fan engine extracted from Cohorra Desk, with an automatic Canvas2D fallback, 11 pure technical indicators (plus a `dayStart` session helper), a 12-tool interactive annotation engine, and a live browser demo ([zainalzh.github.io/glchart](https://zainalzh.github.io/glchart/)). Batches instanced SDF geometry, quantile bands, and procedural `gl_VertexID` 1,024-path `R32F` trajectory textures into an LRU-cached offscreen FBO so hover-highlighted path subsets and zoom springs render with zero re-bakes.
+- **[`ZainAlzh/securechat`](https://github.com/ZainAlzh/securechat)** (MIT / Apache-2.0): Self-hosted, end-to-end encrypted direct messenger (`14.7k` src / `14.1k` test LOC) built over Tailscale CGNAT identity, libsodium (`X25519` + `Ed25519` + `XChaCha20-Poly1305` + `Argon2id`), BLAKE2b hash-chained message history, a ciphertext-only Python/FastAPI blind relay, Ed25519 verify-before-serve static asset delivery into immutable in-memory buffers, an `nftables` UID-972 default-deny egress fence, and 581 automated CI tests + 6 Playwright E2E specs.
+- **[`Cohorra/cohorra-mcp`](https://github.com/Cohorra/cohorra-mcp)** (MIT): Zero-dependency Node.js ESM MCP server, CLI, and client SDK exposing Cohorra Core and 20 Hyperliquid microstructure and execution tools, complete with strict URL/byte guards, response sanitization, and a free live sandbox.
 
 ---
 
 ## Say hi
 
-If you're hacking on DGX Spark / GB10 inference, switchless RoCEv2 networking, minimal-dependency Rust transport code, multi-agent engineering infrastructure, or trading and risk tooling on Hyperliquid, reach out.
+If you're hacking on Blackwell or DGX Spark / GB10 inference, switchless RoCEv2 networking, minimal-dependency Rust transport code, multi-agent engineering infrastructure, or trading and risk tooling on Hyperliquid, reach out.
 
 - Email: `zain@cohorra.com`
-- X: [@zain_alzh](https://x.com/zain_alzh)
-- Company: [cohorra.com](https://cohorra.com) / [github.com/Cohorra](https://github.com/Cohorra)
+- X: [@zain_alzh](https://x.com/zain_alzh) · [@Cohorra](https://x.com/Cohorra)
+- Company: [cohorra.com](https://cohorra.com) · [github.com/Cohorra](https://github.com/Cohorra)
