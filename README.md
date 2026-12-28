@@ -29,7 +29,7 @@ You can find my personal site and technical notes at [zainalzh.github.io](https:
 | Repository | Stack | Headline receipt | License |
 |---|---|---|---|
 | **[`ZainAlzh/ulysses-dit-dist`](https://github.com/ZainAlzh/ulysses-dit-dist)** | PyTorch · Distributed | DeepSpeed Ulysses SP + switchless 2x2 ring CFG+SP + INT8 prefix KV (`0.0` Gloo max err, `12` tests, `bench_ulysses.py`) | Apache-2.0 / GPL-3.0 |
-| **[`ZainAlzh/securechat`](https://github.com/ZainAlzh/securechat)** | TypeScript · Python · nftables | Tailscale E2EE blind relay, Ed25519 verify-before-serve, `nftables` UID-972 deny-all, `581` CI tests + `6` E2E | MIT / Apache-2.0 |
+| **[`ZainAlzh/securechat`](https://github.com/ZainAlzh/securechat)** | TypeScript · Python · nftables | Tailscale E2EE blind relay, Ed25519 verify-before-serve, `nftables` default-deny egress, `581` CI tests + `6` E2E | MIT / Apache-2.0 |
 | **[`ZainAlzh/local-code-grounding`](https://github.com/ZainAlzh/local-code-grounding)** | Python · Tree-sitter · MCP | AST graph + FTS5 + Qdrant + reranker, `flock` atomic swaps (`32`-query `5.3k`-LOC CPU ablation: `0.667` R@1, `1.00` R@10, `0.74 ms` p95, `23` tests) | MIT / Apache-2.0 |
 | **[`ZainAlzh/spark-router`](https://github.com/ZainAlzh/spark-router)** | Python stdlib HTTP/1.1 | `0`-dep modular cluster router: `0`-drop SSE cold swap, interactive-first slots, tool guard (`44` pytest / `52` subtests) | MIT / Apache-2.0 |
 | **[`ZainAlzh/spark-clock-control`](https://github.com/ZainAlzh/spark-clock-control)** | Python ctypes NVML · Bash | `0`-spawn 2 Hz NVML 6-rung GPU / 4-rung CPU governor + Grace X925 IRQ isolation (`74` invariants, `11` pytest) | MIT / Apache-2.0 |
